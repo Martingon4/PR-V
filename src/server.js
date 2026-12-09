@@ -5,7 +5,14 @@ import { createApp } from './app.js';
 import { createTwilioSmsSender } from './services/sms.js';
 import { createCallVerifier } from './services/call-verifier.js';
 
-const config = loadConfig();
+let config;
+try {
+  config = loadConfig();
+} catch (err) {
+  // Clear startup error (shown in Render's logs) instead of a stack trace.
+  console.error(`[error] ${err.message}`);
+  process.exit(1);
+}
 
 if (!config.staff.password) {
   config.staff.password = randomBytes(12).toString('base64url');

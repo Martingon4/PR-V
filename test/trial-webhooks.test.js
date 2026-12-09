@@ -14,7 +14,7 @@ let base;
 const lookups = [];
 
 before(async () => {
-  const config = makeConfig({ TWILIO_AUTH_TOKEN: 'tok', TWILIO_ACCOUNT_SID: ACCOUNT, STAFF_PASSWORD: 'x' });
+  const config = makeConfig({ TWILIO_AUTH_TOKEN: 'b'.repeat(32), TWILIO_ACCOUNT_SID: ACCOUNT, STAFF_PASSWORD: 'x' });
   const verifyUnsignedCall = createCallVerifier({
     fetchCall: async (sid) => {
       lookups.push(sid);

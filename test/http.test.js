@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { Store } from '../src/store.js';
 import { makeConfig } from './helpers.js';
 
-const AUTH_TOKEN = 'test_auth_token';
+const AUTH_TOKEN = 'a'.repeat(32);
 let server;
 let base;
 let store;

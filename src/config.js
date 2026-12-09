@@ -40,6 +40,32 @@ export function validateGuide(guide, machineId) {
   return guide;
 }
 
+/** Trims values pasted with stray spaces, quotes or line breaks (a common copy-paste problem). */
+function clean(value) {
+  const v = String(value ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+  return v || null;
+}
+
+/**
+ * Fails at startup with a message that names the variable, instead of a
+ * cryptic error from the Twilio SDK. Never prints the secret values.
+ */
+function validateTwilio({ accountSid, authToken, phoneNumber }) {
+  const problems = [];
+  if (accountSid && !/^AC[0-9a-f]{32}$/.test(accountSid)) {
+    const hint = /^TWILIO_ACCOUNT_SID\s*=/.test(accountSid) ? ' Pegaste el nombre de la variable: deja solo el valor.' : '';
+    problems.push(`TWILIO_ACCOUNT_SID debe ser "AC" seguido de 32 caracteres (tiene ${accountSid.length} caracteres).${hint}`);
+  }
+  if (authToken && !/^[0-9a-f]{32}$/.test(authToken)) {
+    problems.push(`TWILIO_AUTH_TOKEN debe tener 32 caracteres hexadecimales (tiene ${authToken.length}).`);
+  }
+  if (phoneNumber && !/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
+    problems.push('TWILIO_PHONE_NUMBER debe estar en formato internacional, por ejemplo +15551234567, sin espacios ni guiones.');
+  }
+  if (accountSid && !authToken) problems.push('Falta TWILIO_AUTH_TOKEN.');
+  if (problems.length) throw new Error(`Configuración de Twilio inválida:\n- ${problems.join('\n- ')}`);
+}
+
 function intFromEnv(value, fallback) {
   const n = Number.parseInt(value ?? '', 10);
   return Number.isFinite(n) ? n : fallback;
@@ -61,11 +87,12 @@ export function loadConfig(env = process.env, overrides = {}) {
   if (maxSteps < 1) throw new Error('maxStepsPerCall debe ser al menos 1');
 
   const twilio = {
-    accountSid: env.TWILIO_ACCOUNT_SID || null,
-    authToken: env.TWILIO_AUTH_TOKEN || null,
-    phoneNumber: env.TWILIO_PHONE_NUMBER || null,
-    messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID || null,
+    accountSid: clean(env.TWILIO_ACCOUNT_SID),
+    authToken: clean(env.TWILIO_AUTH_TOKEN),
+    phoneNumber: clean(env.TWILIO_PHONE_NUMBER),
+    messagingServiceSid: clean(env.TWILIO_MESSAGING_SERVICE_SID),
   };
+  validateTwilio(twilio);
   twilio.smsConfigured = Boolean(
     workshop.sms?.enabled && twilio.accountSid && twilio.authToken && (twilio.phoneNumber || twilio.messagingServiceSid),
   );
@@ -79,8 +106,8 @@ export function loadConfig(env = process.env, overrides = {}) {
     // Trial accounts only: Twilio's trial proxy sends webhooks without a signature.
     trialUnsignedWebhooks: env.TWILIO_TRIAL_UNSIGNED_WEBHOOKS === 'true',
     staff: {
-      user: env.STAFF_USER || 'staff',
-      password: env.STAFF_PASSWORD || null,
+      user: clean(env.STAFF_USER) || 'staff',
+      password: clean(env.STAFF_PASSWORD),
     },
     twilio,
     workshop: {
