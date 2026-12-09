@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller a voz · Panel del personal</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Taller a voz</h1>
+      <p class="sub" id="machine-line">Cargando…</p>
+    </div>
+    <nav aria-label="Secciones">
+      <button class="tab is-active" data-tab="tickets">Solicitudes</button>
+      <button class="tab" data-tab="calls">Llamadas</button>
+      <button class="tab" data-tab="sim">Simulador</button>
+      <button class="tab" data-tab="config">Configuración</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-tickets" class="panel">
+      <div class="split">
+        <div class="list">
+          <div class="list-head">
+            <h2>Solicitudes de reparación</h2>
+            <span class="muted" id="tickets-updated"></span>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Estado</th><th>Problema</th><th>Creada</th><th>Notas</th><th>Canal</th></tr></thead>
+            <tbody id="tickets-body"></tbody>
+          </table>
+          <p class="empty" id="tickets-empty" hidden>Todavía no hay solicitudes.</p>
+        </div>
+        <aside class="detail" id="ticket-detail">
+          <p class="muted">Selecciona una solicitud para ver los pasos intentados y las notas.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-calls" class="panel" hidden>
+      <div class="split">
+        <div class="list">
+          <h2>Registro de llamadas</h2>
+          <table>
+            <thead><tr><th>Inicio</th><th>Canal</th><th>Resultado</th><th>Pasos</th><th>Solicitud</th></tr></thead>
+            <tbody id="calls-body"></tbody>
+          </table>
+          <p class="empty" id="calls-empty" hidden>Todavía no hay llamadas.</p>
+        </div>
+        <aside class="detail" id="call-detail">
+          <p class="muted">Selecciona una llamada para ver el resumen y la transcripción.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-sim" class="panel" hidden>
+      <h2>Simulador de llamada</h2>
+      <p class="notice">Modo simulado: usa las mismas reglas que una llamada real, pero no llama por teléfono ni envía SMS. Las solicitudes que crea quedan marcadas como <strong>simuladas</strong>.</p>
+      <div class="sim-controls">
+        <label>SMS simulado
+          <select id="sim-sms">
+            <option value="off">No disponible</option>
+            <option value="success">Éxito simulado</option>
+            <option value="failure">Fallo simulado</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="sim-tts"> Leer respuestas en voz alta</label>
+        <button id="sim-start" class="primary">Iniciar llamada simulada</button>
+        <button id="sim-hangup" disabled>Colgar</button>
+      </div>
+      <div id="sim-log" class="chat" aria-live="polite"></div>
+      <form id="sim-form" class="sim-input">
+        <input id="sim-text" autocomplete="off" placeholder="Escribe lo que diría la persona…" disabled>
+        <button type="button" id="sim-mic" disabled title="Dictar con el micrófono del navegador">🎤</button>
+        <button type="submit" class="primary" disabled>Enviar</button>
+      </form>
+      <div class="quick" id="sim-quick">
+        <button type="button" data-say="El filamento no carga">El filamento no carga</button>
+        <button type="button" data-say="Sí">Sí</button>
+        <button type="button" data-say="No">No</button>
+        <button type="button" data-say="Ya carga">Ya carga</button>
+        <button type="button" data-say="Crea una solicitud">Crea una solicitud</button>
+        <button type="button" data-say="Repite">Repite</button>
+        <button type="button" data-say="Sale humo del extrusor">Sale humo</button>
+      </div>
+    </section>
+
+    <section id="tab-config" class="panel" hidden>
+      <h2>Configuración activa</h2>
+      <p class="notice">Valores iniciales para la demo. No son políticas de un taller real.</p>
+      <div id="config-body"></div>
+    </section>
+  </main>
+</body>
+</html>

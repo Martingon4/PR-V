@@ -1,0 +1,49 @@
+{
+  "_nota": "Valores iniciales para la demo. NO son políticas de un taller real; el taller debe revisarlos y reemplazarlos.",
+  "workshopName": "Taller comunitario (demo)",
+  "machine": {
+    "id": "DemoFDM-01",
+    "name": "Impresora 3D DemoFDM-01",
+    "spokenName": "la impresora tres D Demo F D M cero uno"
+  },
+  "guideFile": "guides/DemoFDM-01.filament-not-loading.json",
+  "dialog": {
+    "maxStepsPerCall": 3,
+    "maxReprompts": 2
+  },
+  "tickets": {
+    "idPrefix": "T-",
+    "duplicateCheckStatuses": ["open", "in_progress"]
+  },
+  "voice": {
+    "_nota": "language y ttsVoice son para la voz del agente (<Say>). recognition es para entender a quien llama (<Gather>).",
+    "language": "es-US",
+    "_notaVoz": "Voz generativa femenina (beta en Twilio), español latino neutro. language debe coincidir con la voz. Otras: Polly.Andres-Generative (es-MX, masculina), Google.es-US-Chirp3-HD-Aoede (es-US, femenina), Polly.Mia-Neural (es-MX, estable).",
+    "ttsVoice": "Polly.Lupe-Generative",
+    "recognition": {
+      "_nota": "El modelo phone_call de Twilio soporta es-US y es-ES, no es-MX. Con speechModel, speechTimeout debe ser un número de segundos.",
+      "language": "es-US",
+      "speechModel": "phone_call",
+      "speechTimeout": 2,
+      "timeout": 8
+    },
+    "hints": ["sí", "no", "solicitud", "ya carga", "repite", "filamento", "no carga", "humo", "olor a quemado"]
+  },
+  "sms": {
+    "enabled": true
+  },
+  "safety": {
+    "_nota": "Procedimiento de ejemplo. El taller debe definir el suyo. El teléfono del contacto va en la variable de entorno SAFETY_CONTACT_PHONE, no en este archivo.",
+    "procedureMessage": "Detén el diagnóstico. No sigas manipulando la impresora y aléjate de ella. Si hay fuego o alguien está herido, llama a los servicios de emergencia.",
+    "escalation": {
+      "mode": "none",
+      "contactName": null
+    }
+  },
+  "pending": {
+    "_nota": "Configuración pendiente del taller. Mientras sea null, el agente no menciona horarios, prioridades ni tiempos de atención.",
+    "openingHours": null,
+    "priorities": null,
+    "responseTimes": null
+  }
+}

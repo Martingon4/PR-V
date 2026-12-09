@@ -1,0 +1,48 @@
+{
+  "_nota": "Guía de ejemplo escrita para la demo. No es documentación de un fabricante ni ha sido aprobada por un taller real.",
+  "machineId": "DemoFDM-01",
+  "approval": {
+    "status": "demo",
+    "approvedBy": "PENDIENTE",
+    "approvedAt": null
+  },
+  "problem": {
+    "code": "filament_not_loading",
+    "label": "El filamento no carga",
+    "matchers": {
+      "_nota": "La descripción coincide si contiene al menos un término de cada grupo (sin acentos, en minúsculas).",
+      "allGroups": [
+        ["filament", "material", "hilo"],
+        ["carg", "entr", "avanz", "pasa", "meter", "mete", "jal", "atasc", "ator", "empuj", "sube"]
+      ],
+      "noneOf": ["descarg"]
+    }
+  },
+  "firstStep": "heat_check",
+  "steps": {
+    "heat_check": {
+      "title": "Comprobar la temperatura de la boquilla",
+      "prompt": "Mira la pantalla de la impresora y revisa la temperatura de la boquilla. Para PLA debe marcar al menos 190 grados. No toques la boquilla, está caliente. ¿La temperatura llega a ese valor?",
+      "onYes": { "next": "tip_cut" },
+      "onNo": { "noApplicableStep": "La boquilla no alcanza la temperatura de carga. La guía no cubre fallas de calentamiento." }
+    },
+    "tip_cut": {
+      "title": "Cortar la punta del filamento y volver a cargar",
+      "prompt": "Saca el filamento, corta la punta en diagonal para que quede recta y sin doblez, y vuelve a cargarlo empujándolo con suavidad. ¿Ahora carga?",
+      "onYes": { "resolved": true },
+      "onNo": { "next": "gear_check" }
+    },
+    "gear_check": {
+      "title": "Observar el engranaje del extrusor",
+      "prompt": "Inicia la carga de filamento desde el menú y mira el engranaje del extrusor. ¿El engranaje gira?",
+      "onYes": { "next": "tension_adjust" },
+      "onNo": { "noApplicableStep": "El motor del extrusor no gira. La guía no cubre fallas del motor." }
+    },
+    "tension_adjust": {
+      "title": "Ajustar la tensión del extrusor",
+      "prompt": "Aprieta un poco la palanca o el tornillo de tensión del extrusor para que el engranaje sujete el filamento, y vuelve a cargarlo. ¿Ahora carga?",
+      "onYes": { "resolved": true },
+      "onNo": { "noApplicableStep": "Posible obstrucción en la boquilla o en el tubo. Requiere revisión del personal." }
+    }
+  }
+}

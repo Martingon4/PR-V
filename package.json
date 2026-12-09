@@ -1,0 +1,19 @@
+{
+  "name": "taller-a-voz",
+  "version": "0.1.0",
+  "description": "Asistencia manos libres por teléfono para diagnosticar una máquina concreta de un taller comunitario (MVP con Twilio Voice).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13 <27"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "twilio": "^6.4.0"
+  }
+}

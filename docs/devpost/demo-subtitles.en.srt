@@ -1,0 +1,118 @@
+1
+00:00:00,500 --> 00:00:09,500
+When you're fixing a machine, your hands are busy.
+Call, and I'll guide you step by step.
+
+2
+00:00:10,000 --> 00:00:14,000
+Hi. I'm the workshop voice assistant
+for the DemoFDM-01 3D printer.
+
+3
+00:00:14,000 --> 00:00:18,000
+Describe the fault in one sentence. If you notice smoke,
+sparks or a burning smell, say so and I'll stop.
+
+4
+00:00:18,000 --> 00:00:21,500
+The filament won't load.
+
+5
+00:00:22,000 --> 00:00:26,000
+Got it: the filament won't load. I'll follow the approved guide,
+one step at a time, up to 3 steps on this call.
+
+6
+00:00:26,000 --> 00:00:34,000
+Step 1. Check the nozzle temperature on the printer screen.
+For PLA it should be at least 190 °C. Don't touch the nozzle, it's hot.
+
+7
+00:00:34,000 --> 00:00:37,000
+Does it reach that value?
+
+8
+00:00:37,000 --> 00:00:39,500
+Yes.
+
+9
+00:00:40,000 --> 00:00:48,000
+Noted. Step 2. Take out the filament, cut the tip at an angle
+so it's straight and unbent, and push it in gently again.
+
+10
+00:00:48,000 --> 00:00:51,000
+Does it load now?
+
+11
+00:00:53,000 --> 00:00:57,500
+No, it still won't load.
+
+12
+00:00:58,000 --> 00:01:05,000
+Noted. Step 3. Start loading filament from the menu
+and watch the extruder gear. Does the gear turn?
+
+13
+00:01:06,000 --> 00:01:09,500
+Yes, it turns.
+
+14
+00:01:10,000 --> 00:01:16,500
+Noted. That's 3 steps, the maximum per call, and the problem continues.
+Should I create a repair request with the steps we tried?
+
+15
+00:01:17,000 --> 00:01:19,500
+Yes.
+
+16
+00:01:20,000 --> 00:01:25,000
+I created request T-0001 with the steps we tried.
+Do you want the request number by SMS?
+
+17
+00:01:25,500 --> 00:01:27,500
+Yes.
+
+18
+00:01:28,000 --> 00:01:31,500
+Twilio accepted the SMS for delivery.
+
+19
+00:01:32,000 --> 00:01:37,500
+Workshop staff will review the request.
+I can't give you response times. Thanks for calling.
+
+20
+00:01:38,000 --> 00:01:57,500
+Staff see what was tried and what the caller answered,
+so nobody repeats the same checks.
+
+21
+00:01:58,000 --> 00:02:09,500
+Only staff change the status.
+The agent creates requests and adds notes.
+
+22
+00:02:10,000 --> 00:02:13,000
+Smoke is coming out of the extruder.
+
+23
+00:02:13,000 --> 00:02:18,500
+Stop the diagnosis. Don't keep handling the printer and step away.
+If there's a fire or someone is hurt, call emergency services.
+
+24
+00:02:18,500 --> 00:02:24,500
+The workshop has no escalation contact set up in this system,
+so I haven't notified anyone. Tell a responsible person directly.
+
+25
+00:02:25,000 --> 00:02:39,500
+Twilio Voice turns speech into text with Gather and answers with Say.
+The agent only says steps from the approved guide. Twilio Messaging sends the SMS.
+
+26
+00:02:40,000 --> 00:02:47,500
+One machine, one guide, no improvising.
