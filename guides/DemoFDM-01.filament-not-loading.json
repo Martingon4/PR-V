@@ -1,5 +1,5 @@
 {
-  "_nota": "Guía de ejemplo escrita para la demo. No es documentación de un fabricante ni ha sido aprobada por un taller real.",
+  "_note": "Example guide written for the demo. It isn't manufacturer documentation and hasn't been approved by a real workshop. Titles and prompts are in Spanish because the agent speaks them on the call.",
   "machineId": "DemoFDM-01",
   "approval": {
     "status": "demo",
@@ -10,7 +10,7 @@
     "code": "filament_not_loading",
     "label": "El filamento no carga",
     "matchers": {
-      "_nota": "La descripción coincide si contiene al menos un término de cada grupo (sin acentos, en minúsculas).",
+      "_note": "The description matches if it contains at least one term from each group (without accents, lowercase).",
       "allGroups": [
         ["filament", "material", "hilo"],
         ["carg", "entr", "avanz", "pasa", "meter", "mete", "jal", "atasc", "ator", "empuj", "sube"]

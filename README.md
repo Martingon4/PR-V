@@ -1,180 +1,182 @@
 # Taller a voz
 
-Asistencia telefónica manos libres para reparar **una máquina concreta** de un taller comunitario.
+Hands-free phone assistance for repairing **one specific machine** in a community workshop.
 
-La persona llama, describe el fallo y el agente sigue la guía de diagnóstico aprobada para esa máquina: propone un paso a la vez, pregunta qué pasó y registra el resultado. Si el problema no se resuelve, crea una solicitud de reparación con los pasos ya intentados, que el personal ve en un panel web.
+The person calls and describes the fault. The agent follows the approved diagnostic guide for that machine: it proposes one step at a time, asks what happened and records the result. If the problem isn't solved, it creates a repair request with the steps already tried, which staff see in a web dashboard.
 
-El MVP cubre solo la impresora 3D `DemoFDM-01` y el problema "el filamento no carga".
+The MVP covers only the `DemoFDM-01` 3D printer and the problem "the filament won't load" ("el filamento no carga").
 
-> **Estado (9 de diciembre de 2026)**
-> - **Desplegado** en Render (plan gratuito): <https://taller-a-voz.onrender.com>. El panel pide usuario y contraseña.
-> - **Llamadas reales:** se hicieron con una cuenta de prueba de Twilio. La llamada conecta, el agente saluda y entiende la voz (Twilio reconoció las frases con una confianza de entre 0.80 y 0.97). **La ruta completa de la demo (3 pasos y solicitud creada) todavía no se ha completado en una llamada real.**
-> - **Simulador y pruebas automáticas:** la ruta completa y todas las reglas de negocio funcionan (`npm test`).
+The calls, the agent's voice and the staff dashboard are in Spanish. The documentation is in English.
 
-## Cómo funciona
+> **Status (December 9, 2026)**
+> - **Deployed** on Render (free plan): <https://taller-a-voz.onrender.com>. The dashboard asks for a username and password.
+> - **Real calls:** made with a Twilio trial account. The call connects, the agent greets the caller and understands speech (Twilio recognized the phrases with confidence between 0.80 and 0.97). **The full demo path (3 steps, then a request created) has not yet been completed on a real call.**
+> - **Simulator and automated tests:** the full path and every business rule work (`npm test`).
+
+## How it works
 
 ```
-Persona ──llamada──▶ Twilio Voice ──webhook──▶ Servidor en Render (Node.js + Express)
-                       ▲  │ <Gather> voz → texto          │
-                       │  └──────────── TwiML <Say> ◀─────┤ motor de diálogo (guía aprobada)
-                       │                                  │
-                  SMS (opcional) ◀── Twilio Messaging ◀───┤
-                                                          ▼
-                                    SQLite: solicitudes, notas, llamadas
-                                                          ▲
-                                   Panel del personal ────┘ (estados, notas, simulador)
+Caller ──call──▶ Twilio Voice ──webhook──▶ Server on Render (Node.js + Express)
+                   ▲  │ <Gather> speech → text        │
+                   │  └──────────── TwiML <Say> ◀─────┤ dialog engine (approved guide)
+                   │                                  │
+              SMS (optional) ◀── Twilio Messaging ◀───┤
+                                                      ▼
+                                SQLite: requests, notes, calls
+                                                      ▲
+                                 Staff dashboard ─────┘ (statuses, notes, simulator)
 ```
 
-Más detalle en [docs/architecture.md](docs/architecture.md).
+More detail in [docs/architecture.md](docs/architecture.md).
 
-- **Twilio Programmable Voice** atiende la llamada. Cada turno es un `<Gather input="speech dtmf">` con el modelo `phone_call` en `es-US`, porque ese modelo no soporta `es-MX`. Twilio convierte la voz en texto y lo envía al servidor, que responde con TwiML: `<Say>` con la voz generativa femenina `Polly.Lupe-Generative` (español latino neutro, beta en Twilio). La voz se cambia en `voice.ttsVoice` de `config/workshop.json`.
-- **El motor de diálogo es determinista.** No hay un modelo de lenguaje: el agente solo dice los pasos escritos en `guides/`. Si no hay un paso aplicable, no improvisa y ofrece crear una solicitud.
-- **Twilio Messaging** envía, si la persona lo acepta, un SMS con el número de solicitud.
-- **Teclas de respaldo:** `1` = sí, `2` = no, `0` = crear solicitud, `9` = repetir.
+- **Twilio Programmable Voice** answers the call. Each turn is a `<Gather input="speech dtmf">` with the `phone_call` model in `es-US`, because that model doesn't support `es-MX`. Twilio turns speech into text and sends it to the server, which answers with TwiML: `<Say>` with the generative female voice `Polly.Lupe-Generative` (neutral Latin American Spanish, beta in Twilio). Change the voice in `voice.ttsVoice` in `config/workshop.json`.
+- **The dialog engine is deterministic.** There is no language model: the agent only says the steps written in `guides/`. If no step applies, it doesn't improvise and offers to create a request.
+- **Twilio Messaging** sends an SMS with the request number if the caller accepts.
+- **Keypad fallback:** `1` = yes, `2` = no, `0` = create a request, `9` = repeat.
 
-## Reglas de negocio del MVP
+## MVP business rules
 
-Son valores iniciales para la demo, configurables en [`config/workshop.json`](config/workshop.json) y en la guía [`guides/DemoFDM-01.filament-not-loading.json`](guides/DemoFDM-01.filament-not-loading.json). **No son políticas de un taller real.**
+These are starting values for the demo, configurable in [`config/workshop.json`](config/workshop.json) and in the guide [`guides/DemoFDM-01.filament-not-loading.json`](guides/DemoFDM-01.filament-not-loading.json). **They are not the policies of a real workshop.**
 
-| Regla | Dónde se configura |
+| Rule | Where it's configured |
 |---|---|
-| Solo `DemoFDM-01` y "el filamento no carga" | `machine`, archivo de guía |
-| Solo se sugieren pasos de la guía aprobada; si no hay paso aplicable, se ofrece una solicitud | archivo de guía (`noApplicableStep`) |
-| Máximo 3 pasos por llamada; después se ofrece una solicitud | `dialog.maxStepsPerCall` o `MAX_STEPS_PER_CALL` |
-| Se crea solicitud si la persona la pide, si el problema no está en la guía o si se agotan los pasos | motor de diálogo |
-| Si se resolvió, no se crea solicitud; se registra el resultado de la llamada | motor de diálogo |
-| Antes de crear, se busca una solicitud abierta de la misma máquina y problema y se pregunta si es el mismo caso | `tickets.duplicateCheckStatuses` (por defecto `open` e `in_progress`) |
-| Estados: `open`, `in_progress`, `resolved`, `closed`. El agente crea y agrega notas; solo el personal cambia el estado | panel del personal |
-| Si quien llama dice que ya se resolvió, se anota sin cerrar la solicitud | motor de diálogo |
-| No se prometen tiempos. Horarios, prioridades y tiempos quedan pendientes | `pending` (todo en `null`) |
-| SMS solo si la persona acepta y Twilio está configurado; se confirma solo tras éxito de Twilio | `sms.enabled` y variables `TWILIO_*` |
-| Sin solicitudes duplicadas por reintentos | claves de idempotencia por llamada y turno |
-| Condición peligrosa: se detiene el diagnóstico y se sigue el escalamiento configurado; sin contacto, se dice que no se avisó a nadie | `safety` y `SAFETY_*` |
+| Only `DemoFDM-01` and "the filament won't load" | `machine`, guide file |
+| Only steps from the approved guide are suggested; if no step applies, a request is offered | guide file (`noApplicableStep`) |
+| At most 3 steps per call; after that a request is offered | `dialog.maxStepsPerCall` or `MAX_STEPS_PER_CALL` |
+| A request is created if the caller asks for it, if the problem isn't in the guide, or if the steps run out | dialog engine |
+| If it was solved, no request is created; the call outcome is recorded | dialog engine |
+| Before creating one, the agent looks for an open request for the same machine and problem and asks if it's the same case | `tickets.duplicateCheckStatuses` (default `open` and `in_progress`) |
+| Statuses: `open`, `in_progress`, `resolved`, `closed`. The agent creates requests and adds notes; only staff change the status | staff dashboard |
+| If the caller says it was already fixed, a note is added without closing the request | dialog engine |
+| No time promises. Opening hours, priorities and response times stay pending | `pending` (all `null`) |
+| SMS only if the caller accepts and Twilio is configured; confirmed only after Twilio reports success | `sms.enabled` and `TWILIO_*` variables |
+| No duplicate requests from retries | idempotency keys per call and turn |
+| Dangerous condition: the diagnosis stops and the configured escalation is followed; with no contact, the agent says nobody was notified | `safety` and `SAFETY_*` |
 
-Supuestos que tomé y conviene revisar:
+Assumptions to review:
 
-- "Solicitud abierta" incluye `open` e `in_progress` para la búsqueda de duplicados.
-- Todos los problemas fuera de la guía comparten el código `not_covered`. Si ya hay una solicitud abierta de un problema no cubierto, el agente pregunta si es el mismo caso antes de crear otra.
-- "Twilio aceptó el SMS" significa que la API de Twilio respondió con éxito. Eso no confirma la entrega al teléfono.
-- El procedimiento de seguridad de `config/workshop.json` es un ejemplo. El taller debe escribir el suyo.
-- La guía de diagnóstico es contenido de ejemplo y su aprobación figura como `PENDIENTE`.
+- "Open request" includes `open` and `in_progress` for the duplicate check.
+- All problems outside the guide share the code `not_covered`. If there is already an open request for an uncovered problem, the agent asks whether it's the same case before creating another.
+- "Twilio accepted the SMS" means the Twilio API responded with success. That doesn't confirm delivery to the phone.
+- The safety procedure in `config/workshop.json` is an example. The workshop must write its own.
+- The diagnostic guide is example content, and its approval is marked `PENDIENTE` (pending).
 
-## Inicio rápido en local (modo simulado, sin Twilio)
+## Quick start locally (simulated mode, no Twilio)
 
-Requiere Node.js 22.13 o superior (usa el módulo integrado `node:sqlite`). Render usa Node 24 (archivo `.node-version`).
+Requires Node.js 22.13 or later (it uses the built-in `node:sqlite` module). Render uses Node 24 (`.node-version` file).
 
 ```bash
 npm install
-cp .env.example .env      # define al menos STAFF_PASSWORD
+cp .env.example .env      # set at least STAFF_PASSWORD
 npm start
 ```
 
-Abre <http://localhost:3000>, entra con `STAFF_USER` / `STAFF_PASSWORD` y ve a **Simulador**. Puedes escribir, usar los botones rápidos o dictar con el micrófono (Chrome). Las llamadas simuladas no llaman a nadie ni envían SMS, y quedan marcadas como **Simulada** en el panel.
+Open <http://localhost:3000>, sign in with `STAFF_USER` / `STAFF_PASSWORD` and go to **Simulador** (Simulator). You can type, use the quick replies or dictate with the microphone (Chrome). Simulated calls don't call anyone or send SMS, and they are labelled **Simulada** (Simulated) in the dashboard.
 
-## Desplegar en Render (plan gratuito)
+## Deploy on Render (free plan)
 
-El repositorio incluye [`render.yaml`](render.yaml), un Blueprint de Render con el plan `free`.
+The repository includes [`render.yaml`](render.yaml), a Render Blueprint with the `free` plan.
 
-1. En <https://dashboard.render.com>, elige **New → Blueprint** y conecta este repositorio.
-2. Render pedirá los secretos: `STAFF_PASSWORD` (usa una contraseña larga, porque el panel queda en internet), `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` y `TWILIO_PHONE_NUMBER`. Pega solo el valor, copiado con el botón de copiar de la consola de Twilio. Si un valor está mal, el registro de Render dice qué variable corregir.
-3. Cuando el servicio esté **Live**, la app detecta su URL sola mediante `RENDER_EXTERNAL_URL`. El registro muestra la línea `Webhook de voz para Twilio: https://<nombre>.onrender.com/voice/incoming`.
-4. En Twilio, apunta el webhook de voz a esa URL (ver la sección siguiente).
+1. In <https://dashboard.render.com>, choose **New → Blueprint** and connect this repository.
+2. Render asks for the secrets: `STAFF_PASSWORD` (use a long password, because the dashboard is on the internet), `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_PHONE_NUMBER`. Paste only the value, copied with the copy button in the Twilio console. If a value is wrong, the Render log says which variable to fix.
+3. When the service is **Live**, the app detects its own URL through `RENDER_EXTERNAL_URL`. The log shows the line `Webhook de voz para Twilio: https://<name>.onrender.com/voice/incoming`.
+4. In Twilio, point the voice webhook to that URL (see the next section).
 
-Cada `git push` a `main` vuelve a desplegar el servicio.
+Every `git push` to `main` redeploys the service.
 
-Limitaciones del plan gratuito ([documentación de Render](https://render.com/docs/free)):
+Free plan limitations ([Render documentation](https://render.com/docs/free)):
 
-- **Se apaga tras 15 minutos sin tráfico** y tarda cerca de un minuto en volver. Twilio no espera tanto, así que **la primera llamada después de un rato sin uso falla**. Antes de llamar, abre la URL del servicio en el navegador, espera a que cargue el panel y luego llama.
-- **La base de datos SQLite se borra** cada vez que el servicio se apaga, se reinicia o se redespliega. Las solicitudes de la demo duran solo mientras el servicio está activo, y la numeración vuelve a `T-0001`.
-- Render puede reiniciar un servicio gratuito en cualquier momento. Hay 750 horas gratis al mes por cuenta, compartidas entre todos tus servicios gratuitos.
-- La forma que Render ofrece para evitar estas limitaciones es un plan de pago (`0.5c-512mb` con un disco persistente).
+- **It spins down after 15 minutes without traffic** and takes about a minute to come back. Twilio doesn't wait that long, so **the first call after a while without use fails**. Before calling, open the service URL in the browser, wait for the dashboard to load, then call.
+- **The SQLite database is erased** every time the service spins down, restarts or redeploys. Demo requests only last while the service is active, and numbering starts again at `T-0001`.
+- Render may restart a free service at any time. Each account gets 750 free hours per month, shared by all its free services.
+- The way Render offers to avoid these limitations is a paid plan (`0.5c-512mb` with a persistent disk).
 
-## Conectar Twilio
+## Connect Twilio
 
-### Cuenta de prueba (la que usa la demo)
+### Trial account (used by the demo)
 
-Según la [documentación de Twilio](https://www.twilio.com/docs/usage/trials/try-out-voice):
+According to the [Twilio documentation](https://www.twilio.com/docs/usage/trials/try-out-voice):
 
-- Usas el número de prueba que asigna Twilio. Para conectarlo, abre **Voice → Overview → Try out Voice → Receive a call → Custom** y pon `https://<URL del servidor>/voice/incoming` con `POST`.
-- **Solo pueden llamar números verificados** (hasta 5) y solo dentro de tu país.
-- Twilio reenvía los webhooks por un proxy (`TwilioProxy`) **sin la firma `X-Twilio-Signature`**. Por eso `render.yaml` define `TWILIO_TRIAL_UNSIGNED_WEBHOOKS=true`: el servidor acepta una petición sin firma solo si el `CallSid` pertenece a tu cuenta y la API de Twilio confirma que la llamada existe y empezó hace menos de 15 minutos. Una firma incorrecta se rechaza siempre.
-- `<Say>` y `<Gather>` funcionan, pero `<Dial><Number>` está bloqueado, así que el escalamiento `dial` no sirve en prueba.
-- Hay un máximo de 10 saltos de `action` por llamada. La ruta de la demo usa unos 6, pero muchas repeticiones pueden cortar la llamada.
-- **Los SMS solo admiten plantillas de Twilio**, así que el SMS con el número de solicitud probablemente falle. El agente lo dice con honestidad. Para no ofrecerlo, pon `"enabled": false` en la sección `sms` de `config/workshop.json`.
-- La pantalla de **Try out Voice** no tiene campo para el aviso de fin de llamada (`/voice/status`), y en las pruebas no llegó. Si alguien cuelga a la mitad, la llamada queda como "En curso" en el panel.
-- La cuenta de prueba vence a los 30 días e incluye 75 minutos de llamadas.
+- You use the trial number that Twilio assigns. To connect it, open **Voice → Overview → Try out Voice → Receive a call → Custom** and enter `https://<server URL>/voice/incoming` with `POST`.
+- **Only verified numbers can call** (up to 5), and only within your country.
+- Twilio forwards the webhooks through a proxy (`TwilioProxy`) **without the `X-Twilio-Signature` signature**. That's why `render.yaml` sets `TWILIO_TRIAL_UNSIGNED_WEBHOOKS=true`: the server accepts an unsigned request only if the `CallSid` belongs to your account and the Twilio API confirms the call exists and started less than 15 minutes ago. A wrong signature is always rejected.
+- `<Say>` and `<Gather>` work, but `<Dial><Number>` is blocked, so the `dial` escalation mode doesn't work on a trial account.
+- Each call allows at most 10 `action` hops. The demo path uses about 6, but many repetitions can cut the call.
+- **SMS only allows Twilio templates**, so the SMS with the request number will probably fail. The agent says so honestly. To stop offering it, set `"enabled": false` in the `sms` section of `config/workshop.json`.
+- The **Try out Voice** screen has no field for the end-of-call notice (`/voice/status`), and none arrived during testing. If someone hangs up mid-call, the call stays as "En curso" (in progress) in the dashboard.
+- The trial account expires after 30 days and includes 75 call minutes.
 
-### Cuenta de pago
+### Paid account
 
-1. Compra un número con voz (y SMS si quieres el mensaje de confirmación).
-2. En la configuración de voz del número:
-   - **A call comes in** → Webhook, `POST`, `https://<URL del servidor>/voice/incoming`
-   - **Call status changes** → `https://<URL del servidor>/voice/status`
-3. Quita `TWILIO_TRIAL_UNSIGNED_WEBHOOKS` para volver a exigir la firma en todas las peticiones.
-4. Si el número es de EE. UU., el envío de SMS puede requerir registro A2P 10DLC o verificación de número toll-free.
+1. Buy a number with voice (and SMS if you want the confirmation message).
+2. In the number's voice configuration:
+   - **A call comes in** → Webhook, `POST`, `https://<server URL>/voice/incoming`
+   - **Call status changes** → `https://<server URL>/voice/status`
+3. Remove `TWILIO_TRIAL_UNSIGNED_WEBHOOKS` to require the signature on every request again.
+4. If the number is in the US, sending SMS may require A2P 10DLC registration or toll-free verification.
 
-### Servidor local con túnel (desarrollo)
+### Local server with a tunnel (development)
 
-Para recibir llamadas en tu computadora, expón el puerto con un túnel HTTPS (por ejemplo `cloudflared tunnel --url http://localhost:3000` o `ngrok http 3000`) y pon esa URL en `PUBLIC_BASE_URL`. En las pruebas, el túnel rápido de Cloudflare se cortó unos 11 segundos cada 5 minutos y medio, y las llamadas en esos huecos fallaron. Para la demo usa Render.
+To receive calls on your computer, expose the port with an HTTPS tunnel (for example `cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`) and put that URL in `PUBLIC_BASE_URL`. During testing, Cloudflare's quick tunnel dropped for about 11 seconds every 5.5 minutes, and calls in those gaps failed. Use Render for the demo.
 
-Número de prueba y acceso para el jurado: ver [docs/devpost/test-access.md](docs/devpost/test-access.md).
+Test number and access for judges: see [docs/devpost/test-access.md](docs/devpost/test-access.md).
 
-## Pruebas
+## Tests
 
 ```bash
 npm test
 ```
 
-Cubren todas las reglas de negocio de la tabla, las frases reales que fallaron en llamadas, la validación de firmas de Twilio y del modo de cuenta de prueba, la validación de variables de entorno, el TwiML generado, los reintentos de webhooks (incluidos los concurrentes) y el acceso del personal.
+They cover every business rule in the table, the real phrases that failed in calls, Twilio signature validation and the trial-account mode, environment variable validation, the generated TwiML, webhook retries (including concurrent ones) and staff access.
 
-## Estructura
+## Structure
 
 ```
-config/workshop.json           reglas configurables de la demo
-guides/                        guía aprobada (pasos, preguntas, salidas)
-src/engine/intents.js          clasificación de respuestas en español (sí, no, resuelto, peligro…)
-src/engine/dialog.js           flujo de la llamada y reglas de negocio
-src/services/calls.js          une motor, base de datos y SMS; idempotencia por turno
-src/services/call-verifier.js  verificación de webhooks sin firma (cuenta de prueba)
-src/routes/voice.js            webhooks de Twilio → TwiML
-src/routes/api.js              API del panel y del simulador
-src/store.js                   SQLite (solicitudes, notas, historial, llamadas)
-public/                        panel del personal
-render.yaml                    Blueprint de Render
-docs/                          arquitectura y borradores para Devpost
+config/workshop.json           configurable demo rules
+guides/                        approved guide (steps, questions, outcomes)
+src/engine/intents.js          classification of Spanish answers (yes, no, solved, danger…)
+src/engine/dialog.js           call flow and business rules
+src/services/calls.js          connects engine, database and SMS; per-turn idempotency
+src/services/call-verifier.js  verification of unsigned webhooks (trial account)
+src/routes/voice.js            Twilio webhooks → TwiML
+src/routes/api.js              dashboard and simulator API
+src/store.js                   SQLite (requests, notes, history, calls)
+public/                        staff dashboard
+render.yaml                    Render Blueprint
+docs/                          architecture and Devpost drafts
 ```
 
-## Seguridad y privacidad
+## Security and privacy
 
-- Los webhooks de voz validan `X-Twilio-Signature`. Con una cuenta de prueba, las peticiones sin firma del proxy de Twilio se aceptan solo tras confirmar la llamada con la API de Twilio (ver arriba).
-- El panel y la API usan HTTP Basic con comparación en tiempo constante y solo aceptan JSON en las operaciones que modifican datos. Render sirve todo por HTTPS.
-- Los secretos y los teléfonos van en variables de entorno, nunca en el repositorio. El panel muestra solo los últimos 4 dígitos de quien llama.
-- Los registros del servidor no guardan lo que dice quien llama: solo la ruta, el código de respuesta, la longitud del texto reconocido y la confianza.
-- Las transcripciones de voz se guardan en la base de datos para que el personal revise la llamada. Avisa a quienes llamen si el taller lo usa en serio.
+- Voice webhooks are validated with `X-Twilio-Signature`. On a trial account, unsigned requests from Twilio's proxy are accepted only after confirming the call with the Twilio API (see above).
+- The dashboard and API use HTTP Basic with constant-time comparison, and only accept JSON for operations that change data. Render serves everything over HTTPS.
+- Secrets and phone numbers go in environment variables, never in the repository. The dashboard shows only the last 4 digits of the caller's number.
+- Server logs don't store what the caller says: only the route, the response code, the length of the recognized text and the confidence.
+- Speech transcripts are stored in the database so staff can review the call. Tell callers about it if the workshop uses this for real.
 
-## Limitaciones conocidas
+## Known limitations
 
-- Una sola instancia del servidor: el bloqueo por llamada vive en memoria.
-- El reconocimiento de respuestas es por reglas. Frases ambiguas como "sí, pero no carga" hacen que el agente vuelva a preguntar.
-- No se ha probado la calidad del reconocimiento de voz en un taller con ruido.
-- En el plan gratuito de Render, las solicitudes se borran cuando el servicio se apaga.
+- A single server instance: the per-call lock lives in memory.
+- Answer recognition is rule-based. Ambiguous phrases such as "sí, pero no carga" ("yes, but it won't load") make the agent ask again.
+- Speech recognition hasn't been tested in a noisy workshop.
+- On Render's free plan, requests are erased when the service spins down.
 
-## Lista de requisitos de entrega (Devpost)
+## Delivery checklist (Devpost)
 
-- [x] **Repositorio público:** <https://github.com/Martingon4/PR-V>.
-- [ ] **Licencia open source:** el código se publicó con el archivo `LICENSE` (MIT) que ya tenía el repositorio. Falta que confirmes que MIT es tu decisión (ver abajo).
-- [ ] **Video público en YouTube** de menos de 3 minutos. Guion: [docs/devpost/demo-video-script.md](docs/devpost/demo-video-script.md). Subtítulos en inglés: [docs/devpost/demo-subtitles.en.srt](docs/devpost/demo-subtitles.en.srt).
-- [ ] **Acceso de prueba** para el jurado: [docs/devpost/test-access.md](docs/devpost/test-access.md). Con la cuenta de prueba de Twilio, el jurado no puede llamar al número; puede usar el simulador del panel en Render.
-- [ ] Descripción del proyecto en inglés: [docs/devpost/project-description.md](docs/devpost/project-description.md).
-- [ ] Una llamada real con la ruta completa de la demo, grabada para el video.
-- [ ] Cambiar el Auth Token de Twilio y actualizarlo en Render (el actual apareció en una captura de pantalla).
+- [x] **Public repository:** <https://github.com/Martingon4/PR-V>.
+- [ ] **Open source license:** the code was published with the `LICENSE` file (MIT) that the repository already had. You still need to confirm that MIT is your decision (see below).
+- [ ] **Public YouTube video** under 3 minutes. Script: [docs/devpost/demo-video-script.md](docs/devpost/demo-video-script.md). English subtitles: [docs/devpost/demo-subtitles.en.srt](docs/devpost/demo-subtitles.en.srt).
+- [ ] **Test access** for judges: [docs/devpost/test-access.md](docs/devpost/test-access.md). With the Twilio trial account, judges can't call the number; they can use the dashboard simulator on Render.
+- [ ] English project description: [docs/devpost/project-description.md](docs/devpost/project-description.md).
+- [ ] A real call with the full demo path, recorded for the video.
+- [ ] Rotate the Twilio Auth Token and update it on Render (the current one appeared in a screenshot).
 
-## Licencia: decisión pendiente
+## License: decision pending
 
-No elegí ninguna licencia. El repositorio ya contenía un archivo `LICENSE` con la **licencia MIT** desde el commit inicial ("Initial commit"), probablemente creado al generar el repositorio en GitHub. No lo modifiqué, y el código se publicó junto a ese archivo.
+I didn't choose a license. The repository already contained a `LICENSE` file with the **MIT license** from the initial commit ("Initial commit"), probably created when the repository was generated on GitHub. I didn't modify it, and the code was published alongside that file.
 
-Falta:
+Still to do:
 
-1. Confirmar si MIT es la licencia que quieres. Si prefieres otra, reemplaza `LICENSE`; la versión ya publicada sigue disponible bajo MIT para quien la haya obtenido.
-2. Las dependencias son compatibles con licencias permisivas: `express` y `twilio` usan MIT, y de los 92 paquetes instalados hay 84 MIT, 5 ISC, 2 BSD-3-Clause y 1 Apache-2.0.
-3. Decidir si la guía de diagnóstico y los textos de la demo llevan una licencia distinta a la del código.
+1. Confirm whether MIT is the license you want. If you prefer another one, replace `LICENSE`; the version already published stays available under MIT to anyone who obtained it.
+2. The dependencies are compatible with permissive licenses: `express` and `twilio` use MIT, and of the 92 installed packages, 84 are MIT, 5 ISC, 2 BSD-3-Clause and 1 Apache-2.0.
+3. Decide whether the diagnostic guide and the demo texts should have a different license from the code.

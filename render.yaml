@@ -1,21 +1,21 @@
-# Blueprint de Render para Taller a voz.
-# Render lo lee al crear un "Blueprint" desde el repositorio.
+# Render Blueprint for Taller a voz.
+# Render reads it when you create a "Blueprint" from the repository.
 # Docs: https://render.com/docs/blueprint-spec
 
 services:
   - type: web
     name: taller-a-voz
     runtime: node
-    # free: sin costo, pero se apaga tras 15 min sin tráfico (la primera llamada después
-    # falla mientras arranca, ~1 min) y la base SQLite se borra al apagarse o redesplegar.
-    # Para la demo con jurado: cambia a 0.5c-512mb (7 USD/mes) y descomenta "disk".
+    # free: no cost, but it spins down after 15 min without traffic (the first call after that
+    # fails while it starts, ~1 min) and the SQLite database is erased on spin-down or redeploy.
+    # For a persistent demo: switch to 0.5c-512mb (USD 7/month) and uncomment "disk".
     plan: free
-    region: virginia # cerca de los servidores de Twilio en EE. UU.
+    region: virginia # close to Twilio's US servers
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
-      # Secretos: Render los pide en el panel al crear el Blueprint. Nunca se escriben aquí.
+      # Secrets: Render asks for them in the dashboard when the Blueprint is created. Never write them here.
       - key: STAFF_PASSWORD
         sync: false
       - key: TWILIO_ACCOUNT_SID
@@ -24,12 +24,12 @@ services:
         sync: false
       - key: TWILIO_PHONE_NUMBER
         sync: false
-      # Solo mientras la cuenta de Twilio sea de prueba (ver README). Quitar al pasar a pago.
+      # Only while the Twilio account is a trial account (see README). Remove on a paid account.
       - key: TWILIO_TRIAL_UNSIGNED_WEBHOOKS
         value: "true"
-      # PUBLIC_BASE_URL no hace falta: la app usa RENDER_EXTERNAL_URL, que Render define solo.
-    # Requiere un plan de pago. Con disco, define también DATABASE_PATH=/var/data/taller.db
+      # PUBLIC_BASE_URL isn't needed: the app uses RENDER_EXTERNAL_URL, which Render sets automatically.
+    # Requires a paid plan. With a disk, also set DATABASE_PATH=/var/data/taller.db
     # disk:
-    #   name: datos
+    #   name: data
     #   mountPath: /var/data
     #   sizeGB: 1

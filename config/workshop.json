@@ -1,5 +1,5 @@
 {
-  "_nota": "Valores iniciales para la demo. NO son políticas de un taller real; el taller debe revisarlos y reemplazarlos.",
+  "_note": "Starting values for the demo. These are NOT the policies of a real workshop; the workshop must review and replace them.",
   "workshopName": "Taller comunitario (demo)",
   "machine": {
     "id": "DemoFDM-01",
@@ -16,12 +16,12 @@
     "duplicateCheckStatuses": ["open", "in_progress"]
   },
   "voice": {
-    "_nota": "language y ttsVoice son para la voz del agente (<Say>). recognition es para entender a quien llama (<Gather>).",
+    "_note": "language and ttsVoice are for the agent's voice (<Say>). recognition is for understanding the caller (<Gather>).",
     "language": "es-US",
-    "_notaVoz": "Voz generativa femenina (beta en Twilio), español latino neutro. language debe coincidir con la voz. Otras: Polly.Andres-Generative (es-MX, masculina), Google.es-US-Chirp3-HD-Aoede (es-US, femenina), Polly.Mia-Neural (es-MX, estable).",
+    "_voiceNote": "Generative female voice (beta in Twilio), neutral Latin American Spanish. language must match the voice. Others: Polly.Andres-Generative (es-MX, male), Google.es-US-Chirp3-HD-Aoede (es-US, female), Polly.Mia-Neural (es-MX, stable).",
     "ttsVoice": "Polly.Lupe-Generative",
     "recognition": {
-      "_nota": "El modelo phone_call de Twilio soporta es-US y es-ES, no es-MX. Con speechModel, speechTimeout debe ser un número de segundos.",
+      "_note": "Twilio's phone_call model supports es-US and es-ES, not es-MX. With speechModel, speechTimeout must be a number of seconds.",
       "language": "es-US",
       "speechModel": "phone_call",
       "speechTimeout": 2,
@@ -33,7 +33,7 @@
     "enabled": true
   },
   "safety": {
-    "_nota": "Procedimiento de ejemplo. El taller debe definir el suyo. El teléfono del contacto va en la variable de entorno SAFETY_CONTACT_PHONE, no en este archivo.",
+    "_note": "Example procedure (spoken to the caller in Spanish). The workshop must define its own. The contact's phone number goes in the SAFETY_CONTACT_PHONE environment variable, not in this file.",
     "procedureMessage": "Detén el diagnóstico. No sigas manipulando la impresora y aléjate de ella. Si hay fuego o alguien está herido, llama a los servicios de emergencia.",
     "escalation": {
       "mode": "none",
@@ -41,7 +41,7 @@
     }
   },
   "pending": {
-    "_nota": "Configuración pendiente del taller. Mientras sea null, el agente no menciona horarios, prioridades ni tiempos de atención.",
+    "_note": "Settings pending from the workshop. While they are null, the agent doesn't mention opening hours, priorities or response times.",
     "openingHours": null,
     "priorities": null,
     "responseTimes": null

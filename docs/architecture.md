@@ -1,92 +1,92 @@
-# Arquitectura
+# Architecture
 
-## Diagrama
+## Diagram
 
 ```mermaid
 flowchart LR
-    caller([Persona en el taller<br/>manos ocupadas]) -- llamada --> tv[Twilio Voice<br/>STT phone_call es-US<br/>TTS Polly Lupe-Generative]
-    subgraph render[Render, plan gratuito: taller-a-voz.onrender.com]
+    caller([Workshop volunteer<br/>hands busy]) -- phone call --> tv[Twilio Voice<br/>STT phone_call es-US<br/>TTS Polly Lupe-Generative]
+    subgraph render[Render, free plan: taller-a-voz.onrender.com]
         voice[routes/voice.js<br/>TwiML]
-        check{{auth.js<br/>firma X-Twilio-Signature<br/>o verificación del CallSid}}
-        svc[services/calls.js<br/>idempotencia por turno<br/>bloqueo por llamada]
-        engine[engine/dialog.js<br/>reglas de negocio]
-        guide[(guides/*.json<br/>guía aprobada)]
+        check{{auth.js<br/>X-Twilio-Signature<br/>or CallSid verification}}
+        svc[services/calls.js<br/>per-turn idempotency<br/>per-call lock]
+        engine[engine/dialog.js<br/>business rules]
+        guide[(guides/*.json<br/>approved guide)]
         cfg[(config/workshop.json)]
-        db[(SQLite efímera<br/>solicitudes, notas,<br/>historial, llamadas)]
-        panel[Panel web y simulador<br/>public/]
+        db[(Ephemeral SQLite<br/>requests, notes,<br/>history, calls)]
+        panel[Web dashboard and simulator<br/>public/]
     end
     tv -- "POST /voice/incoming<br/>POST /voice/turn?turn=N" --> check --> voice --> svc
-    check -. "cuenta de prueba: confirma la llamada" .-> api[Twilio REST API]
+    check -. "trial account: confirm the call" .-> api[Twilio REST API]
     svc --> engine
     engine --> guide
     engine --> cfg
     svc --> db
-    svc -- "SMS si la persona acepta" --> tm[Twilio Messaging]
+    svc -- "SMS if the caller accepts" --> tm[Twilio Messaging]
     tm --> caller
-    staff([Personal del taller<br/>o jurado]) -- "HTTPS + HTTP Basic" --> panel
+    staff([Workshop staff<br/>or judges]) -- "HTTPS + HTTP Basic" --> panel
     panel -- "/api/tickets, /api/calls" --> db
-    panel -- "/api/sim (simulador)" --> svc
+    panel -- "/api/sim (simulator)" --> svc
 ```
 
-Versión en texto, para Devpost u otros lugares que no muestran Mermaid:
+Text version, for Devpost or other places that don't render Mermaid:
 
 ```
-                                   ┌──────────── Render (plan gratuito) ──────────────────────────────────────┐
-Persona ──llamada──▶ Twilio Voice ─┼─webhook─▶ firma o verificación ─▶ routes/voice.js ─▶ services/calls.js  │
-                         ▲         │           del CallSid (prueba)                         │       │         │
-                         └─────────┼──────────── TwiML (<Gather>, <Say>) ◀─────────────────┘       │         │
-                                   │                                    engine/dialog.js ◀─────────┤         │
-                                   │                                    ├─ guides/*.json            │         │
-                                   │                                    └─ config/workshop.json     │         │
-Personal / jurado ──HTTPS──▶ Panel web ──▶ /api ──▶ SQLite efímera ◀────────────────────────────────┤         │
-                                   │        └─ Simulador ──▶ /api/sim ──▶ services/calls.js        │         │
-                                   └────────────────────────────────────────────────────────────────┼─────────┘
-                                                                                                    └──▶ Twilio Messaging (SMS)
+                                  ┌──────────── Render (free plan) ───────────────────────────────────────────┐
+Caller ──call──▶ Twilio Voice ────┼─webhook─▶ signature or CallSid ─▶ routes/voice.js ─▶ services/calls.js  │
+                     ▲            │           check (trial)                               │       │         │
+                     └────────────┼──────────── TwiML (<Gather>, <Say>) ◀────────────────┘       │         │
+                                  │                                    engine/dialog.js ◀─────────┤         │
+                                  │                                    ├─ guides/*.json            │         │
+                                  │                                    └─ config/workshop.json     │         │
+Staff / judges ──HTTPS──▶ Web dashboard ──▶ /api ──▶ Ephemeral SQLite ◀───────────────────────────┤         │
+                                  │        └─ Simulator ──▶ /api/sim ──▶ services/calls.js        │         │
+                                  └────────────────────────────────────────────────────────────────┼─────────┘
+                                                                                                   └──▶ Twilio Messaging (SMS)
 ```
 
-"Efímera" significa que Render borra el archivo SQLite cuando el servicio gratuito se apaga o se reinicia.
+"Ephemeral" means Render deletes the SQLite file when the free service spins down or restarts.
 
-## Un turno de la llamada
+## One call turn
 
-1. Twilio llama a `POST /voice/incoming`. `auth.js` valida la firma `X-Twilio-Signature`. Con la cuenta de prueba, el proxy de Twilio no firma: entonces se acepta solo si la API de Twilio confirma que el `CallSid` es de nuestra cuenta y empezó hace menos de 15 minutos, y el resultado se guarda en caché para los turnos siguientes. El servidor crea la llamada y responde con un saludo dentro de un `<Gather>` cuya acción es la URL completa `https://<servidor>/voice/turn?turn=1`.
-2. La persona habla. Twilio envía `SpeechResult` (o `Digits`) a `/voice/turn?turn=1`. Con `actionOnEmptyResult="true"`, el silencio también llega al servidor.
-3. `services/calls.js` toma el bloqueo de la llamada y comprueba el número de turno:
-   - si ese turno ya se procesó (reintento de Twilio), devuelve la respuesta guardada;
-   - si es el turno esperado, ejecuta el motor de diálogo y guarda estado, transcripción y respuesta en una sola transacción.
-4. El motor clasifica la respuesta (`engine/intents.js`), decide el siguiente paso de la guía o la siguiente pregunta y ejecuta los efectos: buscar duplicados, crear la solicitud, agregar una nota o enviar un SMS.
-5. El servidor responde con TwiML: otro `<Gather>` con `turn=N+1`, o `<Say>` + `<Hangup>` al final. Ante una condición peligrosa con modo `dial`, responde con `<Dial>` al contacto de seguridad.
-6. Cuando la llamada termina, Twilio llama a `/voice/status` (solo si el número lo tiene configurado; la pantalla de prueba de Twilio no lo permite). Si el flujo no había cerrado, se registra `hung_up` y nunca se crea una solicitud.
+1. Twilio calls `POST /voice/incoming`. `auth.js` validates the `X-Twilio-Signature` header. On a trial account, Twilio's proxy doesn't sign requests, so the request is accepted only if the Twilio API confirms that the `CallSid` belongs to our account and started less than 15 minutes ago; the result is cached for the following turns. The server creates the call and answers with a greeting inside a `<Gather>` whose action is the absolute URL `https://<server>/voice/turn?turn=1`.
+2. The caller speaks. Twilio sends `SpeechResult` (or `Digits`) to `/voice/turn?turn=1`. With `actionOnEmptyResult="true"`, silence also reaches the server.
+3. `services/calls.js` takes the call's lock and checks the turn number:
+   - if that turn was already processed (a Twilio retry), it returns the stored response;
+   - if it's the expected turn, it runs the dialog engine and saves state, transcript and response in a single transaction.
+4. The engine classifies the answer (`engine/intents.js`), decides the next guide step or the next question, and runs the side effects: look for duplicates, create the request, add a note or send an SMS.
+5. The server answers with TwiML: another `<Gather>` with `turn=N+1`, or `<Say>` + `<Hangup>` at the end. For a dangerous condition with the `dial` mode, it answers with `<Dial>` to the safety contact.
+6. When the call ends, Twilio calls `/voice/status` (only if the number has it configured; Twilio's trial screen doesn't allow it). If the flow hadn't finished, the call is recorded as `hung_up` and a request is never created.
 
-## Idempotencia
+## Idempotency
 
-| Operación | Clave |
+| Operation | Key |
 |---|---|
-| Turno de webhook | `(CallSid, turn)` en `call_turns` |
-| Crear solicitud | `CallSid:ticket` (única en `tickets`) |
-| Agregar nota | `CallSid:note:<tipo>:<solicitud>` (única en `ticket_notes`) |
-| SMS | `CallSid:sms:<propósito>` en `messages`: un reintento no reenvía el mensaje |
+| Webhook turn | `(CallSid, turn)` in `call_turns` |
+| Create a request | `CallSid:ticket` (unique in `tickets`) |
+| Add a note | `CallSid:note:<kind>:<request>` (unique in `ticket_notes`) |
+| SMS | `CallSid:sms:<purpose>` in `messages`: a retry doesn't send the message again |
 
-Si la persona cuelga y vuelve a llamar, la nueva llamada tiene otro `CallSid`. La búsqueda de solicitudes abiertas de la misma máquina y problema detecta el caso y pregunta si es el mismo.
+If the caller hangs up and calls again, the new call has a different `CallSid`. The search for open requests for the same machine and problem catches the case and asks whether it's the same one.
 
-## Fases del diálogo
+## Dialog phases
 
 ```mermaid
 stateDiagram-v2
     [*] --> await_problem
-    await_problem --> in_step: problema de la guía
-    await_problem --> offer_ticket: no cubierto
-    await_problem --> confirm_resolved_link: "ya se resolvió" y hay solicitud abierta
-    in_step --> in_step: siguiente paso (máx. 3)
-    in_step --> offer_ticket: sin paso aplicable / límite de pasos / respuestas confusas
-    in_step --> confirm_resolved_link: resuelto y hay solicitud abierta
-    in_step --> [*]: resuelto, sin solicitud abierta
-    offer_ticket --> confirm_duplicate: sí y hay solicitud abierta
-    offer_ticket --> offer_sms: sí, solicitud creada
+    await_problem --> in_step: problem in the guide
+    await_problem --> offer_ticket: not covered
+    await_problem --> confirm_resolved_link: "already fixed" and an open request exists
+    in_step --> in_step: next step (max 3)
+    in_step --> offer_ticket: no applicable step / step limit / unclear answers
+    in_step --> confirm_resolved_link: solved and an open request exists
+    in_step --> [*]: solved, no open request
+    offer_ticket --> confirm_duplicate: yes and an open request exists
+    offer_ticket --> offer_sms: yes, request created
     offer_ticket --> [*]: no
-    confirm_duplicate --> offer_sms: nota agregada o solicitud nueva
+    confirm_duplicate --> offer_sms: note added or new request
     offer_sms --> [*]
-    confirm_resolved_link --> [*]: nota "reporta resuelto", estado sin cambios
-    note right of await_problem: Una condición peligrosa en cualquier fase detiene el diagnóstico y aplica el escalamiento
+    confirm_resolved_link --> [*]: "reported solved" note, status unchanged
+    note right of await_problem: A dangerous condition in any phase stops the diagnosis and applies the escalation
 ```
 
-Si SMS no está disponible, el flujo salta `offer_sms` y termina.
+If SMS isn't available, the flow skips `offer_sms` and ends.
