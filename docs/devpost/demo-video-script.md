@@ -7,11 +7,13 @@
 
 ## Preparación
 
-1. Base de datos vacía (borra `data/taller.db`) para que la solicitud salga como `T-0001`.
-2. Servidor en marcha con `PUBLIC_BASE_URL`, credenciales de Twilio y SMS configurados.
-3. Panel abierto en la pestaña **Solicitudes** (se actualiza cada 4 segundos).
-4. Teléfono en altavoz junto a la impresora. Si es posible, graba la pantalla del panel y la cámara al mismo tiempo (imagen dentro de imagen).
-5. Ensaya la ruta: "El filamento no carga" → "Sí" → "No, sigue sin cargar" → "Sí, gira" → "Sí" (solicitud) → "Sí" (SMS).
+1. **Despierta Render:** abre <https://taller-a-voz.onrender.com> y espera a que cargue el panel (cerca de un minuto si estaba apagado). Graba en los 15 minutos siguientes, o vuelve a abrir el panel antes de cada toma.
+2. Si el servicio estuvo apagado, la base empieza vacía y la solicitud saldrá como `T-0001`. Si no, revisa en **Solicitudes** qué número tocará y ajusta los subtítulos.
+3. En Twilio, el webhook de **Try out Voice → Receive a call → Custom** apunta a `https://taller-a-voz.onrender.com/voice/incoming`.
+4. **SMS:** con la cuenta de prueba de Twilio, el SMS con texto propio probablemente falle. Desactívalo (`"enabled": false` en la sección `sms` de `config/workshop.json`) y quita del video la escena del SMS y los subtítulos 16 a 18. Con una cuenta de pago puedes dejarlo.
+5. Panel abierto en la pestaña **Solicitudes** (se actualiza cada 4 segundos).
+6. Teléfono en altavoz junto a la impresora. Llama desde tu celular verificado. Si es posible, graba la pantalla del panel y la cámara al mismo tiempo (imagen dentro de imagen).
+7. Ensaya la ruta: "El filamento no carga" → "Sí" → "No, sigue sin cargar" → "Sí, gira" → "Sí" (solicitud) → "Sí" (SMS, solo si está activado). Espera a que el agente termine de hablar antes de responder.
 
 ## Escenas
 
@@ -40,6 +42,6 @@
 ## Comprobaciones antes de publicar
 
 - [ ] Todo lo que se muestra como llamada real lo es. Las escenas simuladas llevan rótulo.
-- [ ] No se ve ningún número de teléfono completo, token ni contraseña en pantalla.
+- [ ] No se ve ningún número de teléfono completo, token ni contraseña en pantalla. Cuidado con la pantalla del celular al marcar y con la consola de Twilio.
 - [ ] Los subtítulos en inglés coinciden con el audio final.
 - [ ] El video es público en YouTube y dura menos de 3:00.

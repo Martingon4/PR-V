@@ -54,19 +54,21 @@ The new request appears in the dashboard with the three steps and the caller's a
 ### How we use Twilio
 
 - **Programmable Voice** answers the call. Each turn is a TwiML `<Gather input="speech dtmf">` using the `phone_call` speech model in Spanish (`es-US`), with `actionOnEmptyResult` so silence is handled too. Twilio transcribes the caller's speech and our server answers with `<Say>` using the generative Amazon Polly `Lupe-Generative` voice (neutral Latin American Spanish). Keypad digits work as a fallback (1 = yes, 2 = no, 0 = request, 9 = repeat).
-- **Webhook security:** every voice webhook is checked with the `X-Twilio-Signature` header.
-- **Call status callbacks** let us log calls that end mid-diagnosis without creating a request.
-- **Programmable Messaging** sends the optional SMS with the request number, and can send a safety alert to the workshop contact.
-- **`<Dial>`** can transfer the call to the workshop's safety contact when that escalation mode is configured.
+- **Webhook security:** voice webhooks are checked with the `X-Twilio-Signature` header. Our demo runs on a Twilio trial account, where the "Try out Voice" proxy forwards webhooks without a signature. In that mode the server accepts an unsigned request only after the Twilio REST API confirms that the `CallSid` belongs to our account and started in the last 15 minutes. A wrong signature is always rejected.
+- **Call status callbacks** (on paid accounts) let us log calls that end mid-diagnosis without creating a request.
+- **Programmable Messaging** sends the optional SMS with the request number, and can send a safety alert to the workshop contact. On the trial account, custom SMS bodies are not allowed, so the agent reports the failure honestly and reads the request number aloud.
+- **`<Dial>`** can transfer the call to the workshop's safety contact when that escalation mode is configured (paid accounts only).
 
 ### How we built it
 
-Node.js and Express, the official `twilio` SDK, and SQLite through Node's built-in `node:sqlite`. The dialog engine is separate from Twilio, so the same rules run in a browser call simulator for development and in real phone calls. Business rules (step limit, duplicate statuses, safety procedure, pending settings) live in a JSON config file, and the diagnostic guide is a separate JSON file the workshop can review and approve.
+Node.js and Express, the official `twilio` SDK, and SQLite through Node's built-in `node:sqlite`, deployed on Render's free plan. The dialog engine is separate from Twilio, so the same rules run in a browser call simulator and in real phone calls. Business rules (step limit, duplicate statuses, safety procedure, pending settings) live in a JSON config file, and the diagnostic guide is a separate JSON file the workshop can review and approve.
 
 ### Challenges
 
 - Spanish yes/no detection from speech: "ya no carga" (it no longer loads) is a "no", while "ya carga, no hay problema" is a "solved". Ambiguous answers such as "sí, pero no carga" make the agent ask again instead of guessing.
 - "Descargar el filamento" (unload the filament) contains the word "carga" but is a different problem, so the guide has exclusion terms.
+- Real calls taught us things the simulator didn't. Twilio's `phone_call` speech model supports `es-US` and `es-ES` but not `es-MX`, so recognition uses `es-US` while the voice stays Spanish. A tester answered a repair-request offer with "por favor", "la quiero" and "una solicitud de reparación", and the first version understood none of them. Those exact phrases are now regression tests.
+- The trial proxy sends unsigned webhooks, which our signature check rejected at first. We added a verification that keeps unsigned requests from strangers out.
 
 ### What's next
 
@@ -76,11 +78,13 @@ Node.js and Express, the official `twilio` SDK, and SQLite through Node's built-
 
 ### Status and test access
 
-- Tested: browser simulator, signed webhook requests against the local server, and 33 automated tests covering every business rule.
-- **Real phone call: PENDING.** <!-- Replace with "Tested on YYYY-MM-DD" only after a real call works. -->
-- Test phone number: **PENDING** (see `docs/devpost/test-access.md`).
+- Live demo: <https://taller-a-voz.onrender.com> (password in the testing instructions). Render's free plan sleeps after 15 minutes without traffic: open the page and wait about a minute before testing.
+- Tested: the browser simulator, and 76 automated tests covering every business rule, the trial-mode webhook verification and real-call phrases.
+- Real phone calls on 2026-12-09 (Twilio trial account): the call connects, the agent greets the caller and understands Spanish speech (recognition confidence 0.80 to 0.97).
+- **Full demo path over a real call (3 steps, then a repair request): PENDING.** <!-- Replace with "Tested on YYYY-MM-DD" only after it works on a real call. -->
+- Test phone number: +1 737 250 8034. Because it is a trial account, only verified numbers can call it, so judges should use the simulator (see `docs/devpost/test-access.md`).
 - Demo video: **PENDING YouTube link**.
 
 ### Built with
 
-`twilio-voice` · `twilio-sms` · `twiml` · `node.js` · `express` · `sqlite`
+`twilio-voice` · `twilio-sms` · `twiml` · `node.js` · `express` · `sqlite` · `render`
